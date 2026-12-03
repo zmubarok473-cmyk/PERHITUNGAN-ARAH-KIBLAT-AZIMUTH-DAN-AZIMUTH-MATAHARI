@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kiblat Teodolit</title>
+<meta name="description" content="Penentuan azimut kiblat, azimut matahari, dan jam rashdul kiblat harian dengan theodolit">
+<meta name="theme-color" content="#0f6b5c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<!-- iPhone / iPad -->
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Kiblat">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<style>
+/* Layout: instrument panel — input column on the left, readout + compass dial on the right; stacks on phones */
+:root{
+  --bg:#eef1f3; --panel:#ffffff; --ink:#1b2630; --muted:#5d6b77; --line:#d3dade;
+  --accent:#d9771f; --qibla:#0f6b5c; --sun:#c98a05; --field:#f6f8f9; --warn:#a23a2a;
+  --display:"Barlow Condensed","Arial Narrow",sans-serif;
+  --body:"IBM Plex Sans",system-ui,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#12181d; --panel:#1a232a; --ink:#e4eaee; --muted:#93a2ad; --line:#2c3a44;
+  --accent:#f0913a; --qibla:#3fbfa6; --sun:#f2bf3a; --field:#141c22; --warn:#ff8a73; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#12181d; --panel:#1a232a; --ink:#e4eaee; --muted:#93a2ad; --line:#2c3a44;
+  --accent:#f0913a; --qibla:#3fbfa6; --sun:#f2bf3a; --field:#141c22; --warn:#ff8a73; color-scheme:dark}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding-inline:16px;padding-block:24px 48px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:12px;margin-bottom:20px}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(28px,5vw,42px);letter-spacing:.02em;text-transform:uppercase;margin:0;line-height:1;text-wrap:balance}
+h1 span{color:var(--accent)}
+.sub{color:var(--muted);font-size:13px;margin:4px 0 0}
+.credit{font-family:var(--mono);font-size:12px;color:var(--muted);text-align:right}
+.grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:20px;align-items:start}
+@media (max-width:860px){.grid{grid-template-columns:1fr}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px;min-width:0}
+.stack{display:flex;flex-direction:column;gap:16px}
+h2{font-family:var(--display);font-weight:600;font-size:15px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 10px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.lbl{font-weight:500;font-size:14px}
+.lbl small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.dms{display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.dms input,.dms select,select.z{font-family:var(--mono);font-size:14px;background:var(--field);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:5px 6px;text-align:right}
+.dms input{width:58px}
+.dms input.s{width:72px}
+.dms .u{font-family:var(--mono);color:var(--muted);font-size:13px;margin-right:2px}
+.sign{font-family:var(--mono);font-weight:600;width:32px;height:31px;border:1px solid var(--line);border-radius:4px;background:var(--field);color:var(--ink);cursor:pointer}
+.sign:hover{border-color:var(--accent)}
+.dec{grid-column:1/-1;text-align:right;font-family:var(--mono);font-size:12px;color:var(--muted)}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.btn{font-family:var(--display);font-weight:600;letter-spacing:.08em;text-transform:uppercase;font-size:13px;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:4px;padding:4px 10px;cursor:pointer}
+.btn:hover{color:var(--ink);border-color:var(--ink)}
+.derived{display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:6px 0 0;color:var(--muted);flex-wrap:wrap}
+.derived b{font-family:var(--mono);font-weight:500;color:var(--ink)}
+/* readout */
+.hero{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.big{border-left:4px solid var(--qibla);padding:4px 0 4px 12px}
+.big.sun{border-color:var(--sun)}
+.big .k{font-family:var(--display);font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.big .v{font-family:var(--mono);font-size:clamp(20px,3.2vw,26px);font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.big .n{font-size:12px;color:var(--muted)}
+.dial{display:flex;justify-content:center;margin:6px 0}
+.dial svg{width:100%;max-width:360px;height:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td{padding:6px 0;border-top:1px solid var(--line);vertical-align:top}
+td:last-child{text-align:right;font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+td .note{display:block;font-family:var(--body);font-size:12px;color:var(--muted)}
+.turn{background:var(--field);border:1px dashed var(--accent);border-radius:6px;padding:12px;font-size:14px}
+.turn b{font-family:var(--mono);color:var(--accent);font-weight:500}
+.steps{margin:8px 0 0;padding-left:20px;font-size:13px;color:var(--muted)}
+.warn{color:var(--warn);font-size:13px}
+.foot{font-size:12px;color:var(--muted);margin-top:18px;max-width:75ch}
+.loc{margin-bottom:18px}
+.loc h2 .hint{font-family:var(--body);text-transform:none;letter-spacing:0;font-size:12px;font-weight:400;margin-right:auto}
+.locgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:28px}
+.locgrid .row:nth-child(2){border-top:0}
+.zonerow{border-top:1px solid var(--line)}
+@media (max-width:860px){.locgrid{grid-template-columns:1fr}.locgrid .row:nth-child(2){border-top:1px solid var(--line)}}
+.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);margin-bottom:18px;overflow-x:auto}
+.tabs button{font-family:var(--display);font-weight:600;font-size:17px;letter-spacing:.06em;text-transform:uppercase;background:transparent;border:0;border-bottom:3px solid transparent;margin-bottom:-2px;color:var(--muted);padding:10px 14px;cursor:pointer;white-space:nowrap}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.hero.one{grid-template-columns:1fr}
+.hero.one .v{font-size:clamp(28px,5vw,38px)}
+@media (max-width:480px){.hero{grid-template-columns:1fr}.row{grid-template-columns:1fr}.lbl small{display:inline;margin-left:6px}.dms input{width:60px}.dms input.s{width:76px}.dms input,.dms select,select.z{font-size:16px}}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+<header>
+  <div>
+    <h1>Arah Kiblat <span>Theodolit</span></h1>
+    <p class="sub">Penentuan azimut kiblat, azimut matahari, dan jam rashdul kiblat harian</p>
+  </div>
+  <div class="credit">M. Zaki Mubarok, M.H.<br>Program awal Excel, 2016</div>
+</header>
+
+<section class="panel loc">
+  <h2>Data lokasi <span class="hint">dipakai kedua perhitungan</span><button class="btn" id="reset" type="button">Isi contoh</button></h2>
+  <div id="loc" class="locgrid"></div>
+  <div class="row zonerow">
+    <div class="lbl">Zona waktu<small>Bujur daerah (meridian zona)</small></div>
+    <div class="dms"><select class="z" id="zone"><option value="105">WIB · 105°</option><option value="120">WITA · 120°</option><option value="135">WIT · 135°</option></select></div>
+  </div>
+</section>
+
+<nav class="tabs" role="tablist" aria-label="Jenis perhitungan">
+  <button type="button" role="tab" id="tab-azimut" aria-controls="pane-azimut" aria-selected="true">Azimut Kiblat &amp; Theodolit</button>
+  <button type="button" role="tab" id="tab-rashdul" aria-controls="pane-rashdul" aria-selected="false">Rashdul Kiblat Harian</button>
+</nav>
+
+<!-- TAB 1: AZIMUT KIBLAT & THEODOLIT -->
+<div class="grid" id="pane-azimut" role="tabpanel" aria-labelledby="tab-azimut">
+  <div class="stack">
+    <section class="panel">
+      <h2>Pembidikan matahari</h2>
+      <div id="shot"></div>
+      <div class="derived"><span>Deklinasi terinterpolasi <b id="dInt"></b></span><span>Perata waktu (e) <b id="eInt"></b></span></div>
+    </section>
+    <section class="panel">
+      <h2>Rincian perhitungan</h2>
+      <table><tbody id="tbl"></tbody></table>
+    </section>
+  </div>
+  <div class="stack">
+    <section class="panel">
+      <h2>Hasil</h2>
+      <div class="hero">
+        <div class="big"><div class="k">Azimut kiblat</div><div class="v" id="oAzQ"></div><div class="n" id="oAzQn"></div></div>
+        <div class="big sun"><div class="k">Azimut matahari</div><div class="v" id="oAzM"></div><div class="n" id="oAzMn"></div></div>
+      </div>
+      <div class="dial"><svg id="dial" viewBox="-180 -180 360 360" role="img" aria-label="Diagram azimut kiblat dan matahari"></svg></div>
+      <div class="turn" id="turn"></div>
+    </section>
+  </div>
+</div>
+
+<!-- TAB 2: RASHDUL KIBLAT HARIAN -->
+<div class="grid" id="pane-rashdul" role="tabpanel" aria-labelledby="tab-rashdul" hidden>
+  <div class="stack">
+    <section class="panel">
+      <h2>Data matahari hari itu</h2>
+      <div id="rash"></div>
+      <div class="derived"><span>Arah kiblat (dari data lokasi) <b id="rB"></b></span></div>
+    </section>
+  </div>
+  <div class="stack">
+    <section class="panel">
+      <h2>Hasil</h2>
+      <div class="hero one">
+        <div class="big"><div class="k" id="rZoneLbl">Jam rashdul kiblat</div><div class="v" id="oRash"></div><div class="n">Saat ini bayangan benda tegak lurus menunjuk arah kiblat</div></div>
+      </div>
+      <p class="warn" id="rWarn" hidden></p>
+    </section>
+    <section class="panel">
+      <h2>Rincian perhitungan</h2>
+      <table><tbody id="tblR"></tbody></table>
+    </section>
+  </div>
+</div>
+
+<p class="foot">Rumus mengikuti lembar Excel asli. Satu perbaikan: di Excel, arah matahari selalu tertulis “ke barat” karena sudut waktu sudah diberi ABS sebelum diuji, sehingga pembidikan pagi hari menghasilkan azimut matahari yang keliru. Di aplikasi ini matahari dianggap di timur bila waktu hakiki sebelum pukul 12.00. Deklinasi dan perata waktu diinterpolasi dari pecahan jam bidik, sama seperti di Excel; masukkan data Ephemeris untuk jam yang sesuai.</p>
+</div>
+
+<script>
+const R=Math.PI/180, D=180/Math.PI;
+const EX={
+  latM:{s:1,d:21,m:25,x:21.17}, lonM:{s:1,d:39,m:49,x:34.56},
+  lat:{s:-1,d:4,m:2,x:30}, lon:{s:1,d:122,m:28,x:31},
+  jam:{s:1,d:9,m:50,x:44},
+  dek1:{s:-1,d:11,m:30,x:34}, dek2:{s:-1,d:11,m:31,x:26},
+  eq1:{s:1,d:0,m:1,x:2}, eq2:{s:1,d:0,m:1,x:4},
+  rDek:{s:-1,d:3,m:33,x:42}, rEq:{s:1,d:0,m:10,x:33}, zone:"120"
+};
+const FIELDS={
+  loc:[["latM","Lintang Makkah","",false],["lonM","Bujur Makkah","",false],["lat","Lintang tempat","+ utara, − selatan",true],["lon","Bujur tempat","+ timur, − barat",true]],
+  shot:[["jam","Jam bidik","Waktu daerah (j m d)",false,"j"],["dek1","Deklinasi 1","Ephemeris jam ke-n",true],["dek2","Deklinasi 2","Ephemeris jam ke-n+1",true],["eq1","Perata waktu 1","Equation of time jam ke-n",true,"j"],["eq2","Perata waktu 2","Equation of time jam ke-n+1",true,"j"]],
+  rash:[["rDek","Deklinasi","Hari yang dihitung",true],["rEq","Perata waktu (EoT)","Hari yang dihitung",true,"j"]]
+};
+function build(){
+  for(const [box,list] of Object.entries(FIELDS)){
+    const el=document.getElementById(box);
+    el.innerHTML=list.map(([id,lab,hint,signed,unit])=>{
+      const u=unit==="j"?["j","m","d"]:["°","′","″"];
+      return `<div class="row"><div class="lbl">${lab}${hint?`<small>${hint}</small>`:""}</div>
+      <div class="dms">${signed?`<button type="button" class="sign" id="${id}_s" aria-label="Ubah tanda ${lab}">+</button>`:""}
+      <input id="${id}_d" type="number" inputmode="decimal" aria-label="${lab} ${u[0]}"><span class="u">${u[0]}</span>
+      <input id="${id}_m" type="number" inputmode="decimal" aria-label="${lab} ${u[1]}"><span class="u">${u[1]}</span>
+      <input id="${id}_x" class="s" type="number" step="0.01" inputmode="decimal" aria-label="${lab} ${u[2]}"><span class="u">${u[2]}</span></div>
+      <div class="dec" id="${id}_dec"></div></div>`}).join("");
+  }
+  document.querySelectorAll(".sign").forEach(b=>b.addEventListener("click",()=>{b.textContent=b.textContent==="+"?"−":"+";calc()}));
+  document.querySelectorAll("input,select").forEach(i=>i.addEventListener("input",calc));
+  document.getElementById("reset").addEventListener("click",()=>{fill(EX);calc()});
+}
+function fill(o){
+  for(const [k,v] of Object.entries(o)){
+    if(k==="zone"){document.getElementById("zone").value=v;continue}
+    document.getElementById(k+"_d").value=v.d;document.getElementById(k+"_m").value=v.m;document.getElementById(k+"_x").value=v.x;
+    const s=document.getElementById(k+"_s"); if(s) s.textContent=v.s<0?"−":"+";
+  }
+}
+function get(id){
+  const n=x=>parseFloat(String(document.getElementById(id+x).value).replace(",","."))||0;
+  const s=document.getElementById(id+"_s"); const sg=s&&s.textContent!=="+"?-1:1;
+  return sg*(n("_d")+n("_m")/60+n("_x")/3600);
+}
+const pad=n=>String(n).padStart(2,"0");
+function dms(v,unit){
+  if(!isFinite(v)) return "—";
+  const neg=v<0; v=Math.abs(v);
+  let d=Math.floor(v), m=Math.floor((v-d)*60), s=((v-d)*60-m)*60;
+  s=Math.round(s*100)/100; if(s>=60){s=0;m++} if(m>=60){m=0;d++}
+  const ss=s.toFixed(2).padStart(5,"0").replace(".",",");
+  return unit==="j"?`${neg?"−":""}${pad(d)}:${pad(m)}:${ss}`:`${neg?"−":""}${d}° ${pad(m)}′ ${ss}″`;
+}
+const atanDeg=x=>Math.atan(x)*D;
+function calc(){
+  const latM=get("latM"),lonM=get("lonM"),lat=get("lat"),lon=get("lon"),jam=get("jam");
+  const zone=+document.getElementById("zone").value;
+  const d1=get("dek1"),d2=get("dek2"),e1=get("eq1"),e2=get("eq2");
+  for(const id of ["latM","lonM","lat","lon","dek1","dek2","rDek"]) document.getElementById(id+"_dec").textContent=get(id).toFixed(6)+"°";
+  for(const id of ["jam","eq1","eq2","rEq"]) document.getElementById(id+"_dec").textContent=get(id).toFixed(6)+" jam";
+
+  const frac=jam-Math.trunc(jam);
+  const dek=d1+frac*(d2-d1), e=e1+frac*(e2-e1);
+  document.getElementById("dInt").textContent=dms(dek); document.getElementById("eInt").textContent=dms(e,"j");
+
+  // Selisih bujur Makkah (SBMD)
+  let dl=((lon-lonM)%360+540)%360-180;      // (-180,180]
+  const sbmd=Math.abs(dl), qWest=dl>0;
+  // Arah kiblat (cotan B = tan φm cos φ / sin SBMD − sin φ / tan SBMD)
+  const B=atanDeg(1/(Math.tan(latM*R)*Math.cos(lat*R)/Math.sin(sbmd*R)-Math.sin(lat*R)/Math.tan(sbmd*R)));
+  const qN=B>0;
+  const azQ=qN?(qWest?360-B:B):(qWest?180-B:180+B);
+
+  // Matahari
+  const wh=jam+e-(zone-lon)/15;
+  const tSigned=(wh-12)*15, t=Math.abs(tSigned), sunEast=tSigned<0;
+  const z=Math.acos(Math.sin(lat*R)*Math.sin(dek*R)+Math.cos(lat*R)*Math.cos(dek*R)*Math.cos(t*R))*D;
+  const A=atanDeg(1/(Math.tan(dek*R)*Math.cos(lat*R)/Math.sin(t*R)-Math.sin(lat*R)/Math.tan(t*R)));
+  const sN=A>0;
+  const azM=sN?(sunEast?A:360-A):(sunEast?180+A:180-A);
+  const selisih=Math.abs(azQ-azM);
+  const cw=((azQ-azM)%360+360)%360;
+
+  const set=(id,v)=>document.getElementById(id).textContent=v;
+  set("oAzQ",dms(azQ)); set("oAzQn",`${dms(Math.abs(B))} dari ${qN?"utara":"selatan"} ke ${qWest?"barat":"timur"}`);
+  set("oAzM",dms(azM)); set("oAzMn",`${dms(Math.abs(A))} dari ${sN?"utara":"selatan"} ke ${sunEast?"timur":"barat"}`);
+
+  const rows=[
+    ["Selisih bujur Makkah (SBMD)",dms(sbmd),`Kiblat condong ke ${qWest?"barat":"timur"}`],
+    ["Arah kiblat",dms(Math.abs(B)),`Dari ${qN?"utara":"selatan"} ke ${qWest?"barat":"timur"}`],
+    ["Azimut kiblat",dms(azQ),"Diukur dari utara sejati, searah jarum jam"],
+    ["Waktu hakiki",dms(wh,"j"),"Jam bidik + e − (bujur daerah − bujur tempat)/15"],
+    ["Sudut waktu (t)",dms(t),sunEast?"Pagi, matahari di timur meridian":"Siang/sore, matahari di barat meridian"],
+    ["Jarak zenit matahari",dms(z),`Tinggi matahari ${dms(90-z)}`],
+    ["Arah matahari",dms(Math.abs(A)),`Dari ${sN?"utara":"selatan"} ke ${sunEast?"timur":"barat"}`],
+    ["Azimut matahari",dms(azM),""],
+    ["Selisih azimut",dms(selisih),"|azimut kiblat − azimut matahari|"]
+  ];
+  document.getElementById("tbl").innerHTML=rows.map(r=>`<tr><td>${r[0]}${r[2]?`<span class="note">${r[2]}</span>`:""}</td><td>${r[1]}</td></tr>`).join("");
+
+  document.getElementById("turn").innerHTML=`Arahkan teodolit ke matahari tepat pukul <b>${dms(jam,"j")}</b> lalu kunci di 0°. Putar <b>${dms(cw)}</b> searah jarum jam (atau <b>${dms(360-cw)}</b> berlawanan arah) untuk mendapatkan arah kiblat.`;
+
+  // Rashdul kiblat
+  const rd=get("rDek"), re=get("rEq");
+  const U=atanDeg(1/(Math.tan(B*R)*Math.sin(lat*R)));
+  const arg=Math.tan(rd*R)*Math.cos(U*R)/Math.tan(lat*R);
+  const tr=Math.acos(arg)*D;
+  const whR=(tr+U)/15+12, wdR=whR-re+(zone-lon)/15;
+  const zn=document.getElementById("zone").selectedOptions[0].textContent.split(" ")[0];
+  const ok=Math.abs(arg)<=1&&isFinite(arg);
+  set("rB",`${dms(Math.abs(B))} (${qN?"U":"S"}–${qWest?"B":"T"})`);
+  set("rZoneLbl",`Jam rashdul kiblat (${zn})`);
+  set("oRash",ok?dms(wdR,"j"):"Tidak terjadi");
+  document.getElementById("tblR").innerHTML=[
+    ["Sudut bantu 1 (U)",dms(U),"cotan U = tan B · sin φ"],
+    ["Sudut bantu 2",ok?dms(tr):"—","cos = tan δ · cos U / tan φ"],
+    ["Waktu hakiki / istiwa",ok?dms(whR,"j"):"—","(t + U)/15 + 12"],
+    [`Jam rashdul kiblat (${zn})`,ok?dms(wdR,"j"):"—","Bayangan benda tegak menunjuk arah kiblat"]
+  ].map(r=>`<tr><td>${r[0]}<span class="note">${r[2]}</span></td><td>${r[1]}</td></tr>`).join("");
+  const w=document.getElementById("rWarn");
+  w.hidden=ok; w.textContent="Tidak terjadi rashdul kiblat pada deklinasi ini (nilai cos di luar rentang −1 sampai 1).";
+
+  drawDial(azQ,azM,z);
+}
+function drawDial(azQ,azM,z){
+  const svg=document.getElementById("dial"), r=140;
+  const P=(az,rr)=>[Math.sin(az*R)*rr,-Math.cos(az*R)*rr];
+  let s=`<circle r="${r}" fill="var(--field)" stroke="var(--line)" stroke-width="1.5"/>`;
+  for(let a=0;a<360;a+=5){const L=a%30===0?12:(a%10===0?7:4);const [x1,y1]=P(a,r),[x2,y2]=P(a,r-L);
+    s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--muted)" stroke-width="${a%30===0?1.4:.7}"/>`}
+  for(let a=30;a<360;a+=30){if(a%90===0)continue;const [x,y]=P(a,r-24);s+=`<text x="${x}" y="${y}" font-size="10" font-family="IBM Plex Mono,monospace" fill="var(--muted)" text-anchor="middle" dominant-baseline="central">${a}</text>`}
+  [["U",0],["T",90],["S",180],["B",270]].forEach(([t,a])=>{const [x,y]=P(a,r+16);s+=`<text x="${x}" y="${y}" font-size="15" font-weight="700" font-family="Barlow Condensed,sans-serif" fill="${a===0?"var(--accent)":"var(--ink)"}" text-anchor="middle" dominant-baseline="central">${t}</text>`});
+  // arc clockwise from sun to qibla
+  const cw=((azQ-azM)%360+360)%360, ar=58;
+  const [ax,ay]=P(azM,ar),[bx,by]=P(azQ,ar);
+  s+=`<path d="M${ax} ${ay} A${ar} ${ar} 0 ${cw>180?1:0} 1 ${bx} ${by}" fill="none" stroke="var(--accent)" stroke-width="2" stroke-dasharray="4 3"/>`;
+  const [qx,qy]=P(azQ,r-6),[mx,my]=P(azM,r-30);
+  s+=`<line x1="0" y1="0" x2="${mx}" y2="${my}" stroke="var(--sun)" stroke-width="2.5"/>`;
+  s+=`<circle cx="${mx}" cy="${my}" r="11" fill="var(--sun)"/>`;
+  s+=`<line x1="0" y1="0" x2="${qx}" y2="${qy}" stroke="var(--qibla)" stroke-width="3.5" stroke-linecap="round"/>`;
+  const [kx,ky]=P(azQ,r-14);
+  s+=`<rect x="${kx-7}" y="${ky-7}" width="14" height="14" fill="var(--ink)" transform="rotate(${azQ} ${kx} ${ky})"/>`;
+  const [lqx,lqy]=P(azQ,r-44),[lmx,lmy]=P(azM,r-58);
+  s+=`<text x="${lqx}" y="${lqy}" font-size="12" font-weight="600" font-family="IBM Plex Sans,sans-serif" fill="var(--qibla)" text-anchor="middle" dominant-baseline="central" paint-order="stroke" stroke="var(--field)" stroke-width="4">Kiblat</text>`;
+  s+=`<text x="${lmx}" y="${lmy}" font-size="12" font-weight="600" font-family="IBM Plex Sans,sans-serif" fill="var(--sun)" text-anchor="middle" dominant-baseline="central" paint-order="stroke" stroke="var(--field)" stroke-width="4">Matahari</text>`;
+  s+=`<circle r="4" fill="var(--ink)"/>`;
+  svg.innerHTML=s;
+}
+function showTab(name){
+  ["azimut","rashdul"].forEach(n=>{
+    document.getElementById("pane-"+n).hidden=n!==name;
+    document.getElementById("tab-"+n).setAttribute("aria-selected",n===name);
+  });
+  try{localStorage.setItem("tab",name)}catch(e){}
+}
+document.getElementById("tab-azimut").addEventListener("click",()=>showTab("azimut"));
+document.getElementById("tab-rashdul").addEventListener("click",()=>showTab("rashdul"));
+build(); fill(EX); calc();
+let startTab=location.hash==="#rashdul"?"rashdul":"azimut";
+try{if(!location.hash&&localStorage.getItem("tab")==="rashdul")startTab="rashdul"}catch(e){}
+showTab(startTab);
+</script>
+
+<script>
+if("serviceWorker" in navigator){
+  window.addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(e=>console.warn("SW gagal:",e)));
+}
+</script>
+</body>
+</html>
